@@ -62,12 +62,29 @@ export function classifySmtpError(err) {
   }
 
   if (
+    code === 'ETLS' ||
+    code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+    code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+    code === 'CERT_HAS_EXPIRED' ||
+    code === 'ERR_TLS_CERT_ALTNAME_INVALID'
+  ) {
+    return {
+      status: 502,
+      code: 'SMTP_TLS_ERROR',
+      message:
+        'Secure TLS handshake with the email server failed. Please try again later or email directly.',
+    };
+  }
+
+  if (
     code === 'ETIMEDOUT' ||
     code === 'ECONNECTION' ||
     code === 'ESOCKET' ||
+    code === 'EDNS' ||
     code === 'ENOTFOUND' ||
     code === 'ENETUNREACH' ||
     code === 'ECONNREFUSED' ||
+    code === 'ECONNRESET' ||
     code === 'ABORT_ERR'
   ) {
     return {
@@ -75,6 +92,24 @@ export function classifySmtpError(err) {
       code: 'SMTP_CONNECTION_ERROR',
       message:
         'Could not connect to the email server right now. Please try again in a moment.',
+    };
+  }
+
+  if (responseCode === 421 || responseCode === 450 || responseCode === 451 || responseCode === 454) {
+    return {
+      status: 503,
+      code: 'SMTP_RATE_LIMITED',
+      message:
+        'The email provider is temporarily rate-limiting requests. Please try again in a few minutes.',
+    };
+  }
+
+  if (code === 'EENVELOPE' || code === 'EMESSAGE' || responseCode === 550 || responseCode === 553) {
+    return {
+      status: 502,
+      code: 'SMTP_ENVELOPE_ERROR',
+      message:
+        'The email server rejected the sender or recipient envelope. Please contact the site owner directly.',
     };
   }
 

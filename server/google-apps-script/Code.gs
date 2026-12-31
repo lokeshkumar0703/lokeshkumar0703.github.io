@@ -37,14 +37,20 @@ function doPost(e) {
       return jsonResponse({ ok: false, code: 'BAD_REQUEST', message: 'Missing required email fields.' });
     }
 
-    MailApp.sendEmail({
+    var mailOptions = {
       to: to,
       subject: subject,
       body: text,
-      htmlBody: html || undefined,
-      replyTo: replyTo || undefined,
       name: senderName,
-    });
+    };
+    if (html) {
+      mailOptions.htmlBody = html;
+    }
+    if (replyTo) {
+      mailOptions.replyTo = replyTo;
+    }
+
+    MailApp.sendEmail(mailOptions);
 
     return jsonResponse({ ok: true, message: 'Email delivered via Gmail.' });
   } catch (err) {

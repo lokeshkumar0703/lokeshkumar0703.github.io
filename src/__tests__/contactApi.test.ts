@@ -2,7 +2,12 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../server/app.js';
+import { loadServerEnv } from '../../server/config/env.js';
 import { buildContactEmail, createGmailMailer } from '../../server/services/mailer.js';
+import {
+  formatDiagnosticReport,
+  runSmtpDiagnostics,
+} from '../../server/services/smtpDiagnostics.js';
 
 const MOCK_ENV = {
   port: 5000,
@@ -15,6 +20,13 @@ const MOCK_ENV = {
     pass: 'super-secret-app-password',
     receiver: 'owner@gmail.com',
     configured: true,
+    configIssues: [],
+  },
+  gmailWebhook: {
+    url: '',
+    secret: '',
+    receiver: 'owner@gmail.com',
+    configured: false,
   },
   rateLimit: {
     windowMs: 60_000,
@@ -285,5 +297,159 @@ describe('POST /api/contact — Gmail SMTP Backend API', () => {
     expect(res.status).toBe(502);
     expect(res.body.code).toBe('SMTP_AUTH_ERROR');
     expect(JSON.stringify(res.body)).not.toContain('wrong-secret-1234');
+  });
+
+  it('rejects empty name, empty subject, and empty message individually (TC-002, TC-004, TC-005)', async () => {
+    const sendContactEmail = vi.fn();
+    const app = createApp({
+      env: MOCK_ENV,
+      mailer: { isConfigured: () => true, sendContactEmail },
+    });
+
+    const rName = await request(app)
+      .post('/api/contact')
+      .send({ ...VALID_BODY, fullName: '   ' });
+    expect(rName.status).toBe(400);
+    expect(rName.body.errors.fullName).toMatch(/required/i);
+
+    const rSubject = await request(app)
+      .post('/api/contact')
+      .send({ ...VALID_BODY, subject: '' });
+    expect(rSubject.status).toBe(400);
+    expect(rSubject.body.errors.subject).toMatch(/required/i);
+
+    const rMessage = await request(app)
+      .post('/api/contact')
+      .send({ ...VALID_BODY, message: '' });
+    expect(rMessage.status).toBe(400);
+    expect(rMessage.body.errors.message).toMatch(/required/i);
+
+    expect(sendContactEmail).not.toHaveBeenCalled();
+  });
+
+  it('classifies ETIMEDOUT, EENVELOPE, TLS cert errors, and Gmail 421 rate limits safely (TC-010, TC-011)', async () => {
+    const cases = [
+      {
+        err: Object.assign(new Error('Connection timed out'), { code: 'ETIMEDOUT' }),
+        status: 502,
+        code: 'SMTP_CONNECTION_ERROR',
+      },
+      {
+        err: Object.assign(new Error('550 5.1.1 User unknown'), {
+          code: 'EENVELOPE',
+          responseCode: 550,
+        }),
+        status: 502,
+        code: 'SMTP_ENVELOPE_ERROR',
+      },
+      {
+        err: Object.assign(new Error('self-signed certificate'), {
+          code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+        }),
+        status: 502,
+        code: 'SMTP_TLS_ERROR',
+      },
+      {
+        err: Object.assign(new Error('421 4.7.0 Try again later'), {
+          code: 'EPROTOCOL',
+          responseCode: 421,
+        }),
+        status: 503,
+        code: 'SMTP_RATE_LIMITED',
+      },
+    ];
+
+    for (const c of cases) {
+      const app = createApp({
+        env: MOCK_ENV,
+        mailer: { isConfigured: () => true, sendContactEmail: vi.fn().mockRejectedValue(c.err) },
+      });
+      const res = await request(app).post('/api/contact').send(VALID_BODY);
+      expect(res.status).toBe(c.status);
+      expect(res.body.ok).toBe(false);
+      expect(res.body.code).toBe(c.code);
+    }
+  });
+
+  it('validates SMTP environment parsing and strips quotes/spaces safely', () => {
+    const parsed = loadServerEnv({
+      SMTP_HOST: ' "smtp.gmail.com" ',
+      SMTP_PORT: '587',
+      SMTP_SECURE: 'false',
+      SMTP_USER: '"lokesh@gmail.com"',
+      SMTP_PASS: ' abcd efgh ijkl mnop ',
+      CONTACT_RECEIVER: 'lokesh@gmail.com',
+    });
+
+    expect(parsed.smtp.host).toBe('smtp.gmail.com');
+    expect(parsed.smtp.port).toBe(587);
+    expect(parsed.smtp.secure).toBe(false);
+    expect(parsed.smtp.user).toBe('lokesh@gmail.com');
+    expect(parsed.smtp.pass).toBe('abcdefghijklmnop');
+    expect(parsed.smtp.configured).toBe(true);
+    expect(parsed.smtp.configIssues).toEqual([]);
+
+    const bad = loadServerEnv({
+      SMTP_HOST: 'smtp.gmail.com',
+      SMTP_PORT: '587',
+      SMTP_SECURE: 'true',
+      SMTP_USER: 'not-an-email',
+      SMTP_PASS: 'short',
+      CONTACT_RECEIVER: 'also-invalid',
+    });
+    expect(bad.smtp.configured).toBe(false);
+    expect(bad.smtp.configIssues.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('runs 5-stage SMTP diagnostics and formats report without exposing secrets', async () => {
+    const passReport = await runSmtpDiagnostics(MOCK_ENV.smtp, {
+      lookup: async () => ({ address: '142.250.102.108', family: 4 }),
+      probe: async () => ({
+        tcpConnected: true,
+        banner: '220 smtp.gmail.com ESMTP',
+        tlsNegotiated: true,
+        tlsProtocol: 'TLSv1.3',
+        tlsAuthorized: true,
+        errorCode: null,
+        errorDetail: null,
+      }),
+      verify: async () => true,
+    });
+
+    expect(passReport.passed).toBe(true);
+    expect(passReport.steps.dnsResolution.status).toBe('PASS');
+    expect(passReport.steps.smtpConnection.status).toBe('PASS');
+    expect(passReport.steps.tlsNegotiation.status).toBe('PASS');
+    expect(passReport.steps.authentication.status).toBe('PASS');
+    expect(passReport.steps.transportVerification.status).toBe('PASS');
+
+    const formatted = formatDiagnosticReport(passReport);
+    expect(formatted).toContain('SMTP DIAGNOSTIC REPORT');
+    expect(formatted).toContain('DNS Resolution: PASS');
+    expect(formatted).toContain('TLS Negotiation: PASS');
+    expect(formatted).not.toContain('super-secret-app-password');
+
+    const authFailReport = await runSmtpDiagnostics(MOCK_ENV.smtp, {
+      lookup: async () => ({ address: '142.250.102.108', family: 4 }),
+      probe: async () => ({
+        tcpConnected: true,
+        banner: '220 smtp.gmail.com ESMTP',
+        tlsNegotiated: true,
+        tlsProtocol: 'TLSv1.3',
+        tlsAuthorized: true,
+        errorCode: null,
+        errorDetail: null,
+      }),
+      verify: async () => {
+        throw Object.assign(new Error('535 Invalid credentials'), {
+          code: 'EAUTH',
+          responseCode: 535,
+        });
+      },
+    });
+    expect(authFailReport.passed).toBe(false);
+    expect(authFailReport.steps.tlsNegotiation.status).toBe('PASS');
+    expect(authFailReport.steps.authentication.status).toBe('FAIL');
+    expect(authFailReport.steps.authentication.errorCode).toBe('EAUTH');
   });
 });
