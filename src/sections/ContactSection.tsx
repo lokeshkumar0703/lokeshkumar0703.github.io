@@ -117,6 +117,14 @@ export function ContactSection({ githubStats }: ContactSectionProps) {
   } | null>(null);
 
   const submittingRef = useRef(false);
+  const warmedRef = useRef(false);
+
+  // Gently wake sleeping free-tier backend when visitor starts typing in the form
+  const prewarmApi = () => {
+    if (warmedRef.current || !API_BASE) return;
+    warmedRef.current = true;
+    fetch(`${API_BASE}/api/health`, { method: 'GET' }).catch(() => {});
+  };
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -168,7 +176,7 @@ export function ContactSection({ githubStats }: ContactSectionProps) {
     setSubmitting(true);
 
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 15_000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 65_000);
 
     try {
       const response = await fetch(CONTACT_ENDPOINT, {
@@ -308,7 +316,12 @@ export function ContactSection({ githubStats }: ContactSectionProps) {
           </a>
         </div>
 
-        <form className="ns-form ns-glass" onSubmit={handleSubmit} noValidate>
+        <form
+          className="ns-form ns-glass"
+          onSubmit={handleSubmit}
+          onFocus={prewarmApi}
+          noValidate
+        >
           {/* Hidden honeypot for spam bots */}
           <input
             type="text"
