@@ -72,3 +72,32 @@ Open two terminals in `e:\portfolio-new`:
 - **Port:** `587`
 - **TLS Mode:** `secure: false` with `requireTLS: true` (upgrades cleanly via **STARTTLS** enforcing `TLSv1.2+` and strict certificate validation `rejectUnauthorized: true`).
 - **Sender Lock:** The `From` header is always set to `SMTP_USER` so visitors can never spoof sender headers; the visitor's validated email is placed strictly in `Reply-To`.
+
+---
+
+## Step 6 — Free Cloud Hosting (Render Free Tier): Google Apps Script HTTPS Gmail Bridge
+
+Cloud hosts such as **Render Free Web Services** block outbound TCP SMTP ports (`25`, `465`, `587`), which causes direct Nodemailer connections to time out in production even when local SMTP works.
+
+To deliver messages directly to your Gmail inbox over HTTPS (`443`) without switching away from Google/Gmail, `server/services/mailer.js` automatically uses the **Google Apps Script HTTPS Gmail Bridge** whenever `GMAIL_WEBHOOK_URL` and `GMAIL_WEBHOOK_SECRET` are set:
+
+1. Open [script.google.com](https://script.google.com/home/start) signed in to your Gmail account (`CONTACT_RECEIVER`) and click **New project**.
+2. Copy the full contents of `server/google-apps-script/Code.gs` into the Apps Script editor's `Code.gs` file and save.
+3. Open **Project Settings (gear icon) → Script Properties → Add script property**:
+   - **Property:** `WEBHOOK_SECRET`
+   - **Value:** a strong random secret string (e.g. 24+ characters).
+4. Click **Deploy → New deployment → Select type: Web app**:
+   - **Execute as:** `Me`
+   - **Who has access:** `Anyone`
+   - Authorize Gmail sending permissions when prompted and copy the resulting `/exec` Web App URL.
+5. In Render (`lokesh-portfolio-contact-api` → **Environment**), add:
+   - `GMAIL_WEBHOOK_URL` = your copied `/exec` URL
+   - `GMAIL_WEBHOOK_SECRET` = the exact same `WEBHOOK_SECRET` value
+6. Confirm `GET /api/health` returns:
+   ```json
+   {
+     "status": "ok",
+     "smtpConfigured": true,
+     "transport": "gmail-https-bridge"
+   }
+   ```

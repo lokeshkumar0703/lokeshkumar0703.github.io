@@ -8,7 +8,7 @@ import { validateContactPayload } from './utils/validation.js';
 
 export function createApp(options = {}) {
   const env = options.env || loadServerEnv();
-  const mailer = options.mailer || createGmailMailer(env.smtp);
+  const mailer = options.mailer || createGmailMailer(env.smtp, env.gmailWebhook);
 
   const app = express();
   app.disable('x-powered-by');
@@ -56,6 +56,7 @@ export function createApp(options = {}) {
     res.status(200).json({
       status: 'ok',
       smtpConfigured: mailer.isConfigured(),
+      transport: typeof mailer.getTransportName === 'function' ? mailer.getTransportName() : 'custom',
     });
   });
 
@@ -105,6 +106,11 @@ export function createApp(options = {}) {
       }
 
       const classified = classifySmtpError(err);
+      console.error('[contact-api] Delivery error:', {
+        code: classified.code,
+        rawCode: err && err.code ? String(err.code) : undefined,
+        responseCode: err && typeof err.responseCode === 'number' ? err.responseCode : undefined,
+      });
       return res.status(classified.status).json({
         ok: false,
         code: classified.code,

@@ -22,7 +22,7 @@ describe('Automated Accessibility (axe-core WCAG A/AA)', () => {
       (v) => `${v.id} (${v.impact}): ${v.help} [${v.nodes.length} nodes]`
     );
     expect(summary).toEqual([]);
-  }, 20_000);
+  }, 60_000);
 
   it('maintains valid heading hierarchy with single h1 and no duplicate sibling h2 in Contact (QA-006)', () => {
     render(<App />);

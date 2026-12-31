@@ -32,7 +32,7 @@ export function buildContactEmail({ fullName, email, subject, message }, smtpCon
     // Always send from the configured Gmail address; visitor cannot spoof sender
     from: {
       name: 'Portfolio Contact Form',
-      address: smtpConfig.user,
+      address: smtpConfig.user || smtpConfig.receiver,
     },
     to: smtpConfig.receiver,
     replyTo: {
@@ -52,7 +52,7 @@ export function classifySmtpError(err) {
       ? err.responseCode
       : 0;
 
-  if (code === 'EAUTH' || responseCode === 535 || responseCode === 534) {
+  if (code === 'EAUTH' || code === 'UNAUTHORIZED' || responseCode === 535 || responseCode === 534) {
     return {
       status: 502,
       code: 'SMTP_AUTH_ERROR',
@@ -65,7 +65,10 @@ export function classifySmtpError(err) {
     code === 'ETIMEDOUT' ||
     code === 'ECONNECTION' ||
     code === 'ESOCKET' ||
-    code === 'ENOTFOUND'
+    code === 'ENOTFOUND' ||
+    code === 'ENETUNREACH' ||
+    code === 'ECONNREFUSED' ||
+    code === 'ABORT_ERR'
   ) {
     return {
       status: 502,
@@ -83,11 +86,14 @@ export function classifySmtpError(err) {
   };
 }
 
-export function createGmailMailer(smtpConfig) {
+export function createGmailMailer(smtpConfig, webhookConfig = { configured: false }, fetchImpl = fetch) {
   let transporter = null;
 
+  const useWebhook = Boolean(webhookConfig && webhookConfig.configured);
+  const useSmtp = Boolean(smtpConfig && smtpConfig.configured);
+
   function getTransporter() {
-    if (!smtpConfig.configured) {
+    if (!useSmtp) {
       const err = new Error('SMTP credentials are not configured.');
       err.code = 'SMTP_NOT_CONFIGURED';
       throw err;
@@ -116,13 +122,72 @@ export function createGmailMailer(smtpConfig) {
     return transporter;
   }
 
+  async function sendViaGmailWebhook(payload) {
+    const mailOptions = buildContactEmail(payload, {
+      user: smtpConfig.user || webhookConfig.receiver,
+      receiver: webhookConfig.receiver || smtpConfig.receiver,
+    });
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+
+    try {
+      const res = await fetchImpl(webhookConfig.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        redirect: 'follow',
+        body: JSON.stringify({
+          secret: webhookConfig.secret,
+          to: mailOptions.to,
+          replyTo: payload.email,
+          fromName: 'Portfolio Contact Form',
+          subject: mailOptions.subject,
+          text: mailOptions.text,
+          html: mailOptions.html,
+        }),
+        signal: controller.signal,
+      });
+
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = null;
+      }
+
+      if (!res.ok || !data || data.ok !== true) {
+        const err = new Error((data && data.message) || `Gmail webhook HTTP ${res.status}`);
+        err.code = (data && data.code) || 'EMAIL_DELIVERY_ERROR';
+        throw err;
+      }
+
+      return { messageId: `gmail-webhook-${Date.now()}` };
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        const timeoutErr = new Error('Gmail webhook timed out.');
+        timeoutErr.code = 'ETIMEDOUT';
+        throw timeoutErr;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
   return {
-    isConfigured: () => smtpConfig.configured,
+    isConfigured: () => useWebhook || useSmtp,
+    getTransportName: () => (useWebhook ? 'gmail-https-bridge' : useSmtp ? 'gmail-smtp' : 'none'),
     async verify() {
       const transport = getTransporter();
       return transport.verify();
     },
     async sendContactEmail(payload) {
+      if (useWebhook) {
+        return sendViaGmailWebhook(payload);
+      }
       const transport = getTransporter();
       const mailOptions = buildContactEmail(payload, smtpConfig);
       return transport.sendMail(mailOptions);

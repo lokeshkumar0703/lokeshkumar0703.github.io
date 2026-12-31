@@ -2,7 +2,7 @@
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../server/app.js';
-import { buildContactEmail } from '../../server/services/mailer.js';
+import { buildContactEmail, createGmailMailer } from '../../server/services/mailer.js';
 
 const MOCK_ENV = {
   port: 5000,
@@ -226,5 +226,64 @@ describe('POST /api/contact — Gmail SMTP Backend API', () => {
 
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('CORS_FORBIDDEN');
+  });
+
+  it('delivers via HTTPS Google Apps Script Gmail bridge when configured', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, message: 'Email delivered via Gmail.' }),
+    });
+
+    const mailer = createGmailMailer(
+      { ...MOCK_ENV.smtp, configured: false },
+      {
+        configured: true,
+        url: 'https://script.google.com/macros/s/test-deploy/exec',
+        secret: 'strong-shared-secret-1234',
+        receiver: 'owner@gmail.com',
+      },
+      fetchMock as unknown as typeof fetch
+    );
+
+    const app = createApp({ env: MOCK_ENV, mailer });
+    const res = await request(app).post('/api/contact').send(VALID_BODY);
+
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [calledUrl, init] = fetchMock.mock.calls[0];
+    expect(calledUrl).toBe('https://script.google.com/macros/s/test-deploy/exec');
+    const sent = JSON.parse(String(init.body));
+    expect(sent.secret).toBe('strong-shared-secret-1234');
+    expect(sent.to).toBe('owner@gmail.com');
+    expect(sent.replyTo).toBe('priya@example.com');
+    expect(sent.subject).toBe('Portfolio Contact: Full-Stack Developer Role');
+  });
+
+  it('returns 502 SMTP_AUTH_ERROR when Gmail webhook rejects invalid secret', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: false, code: 'UNAUTHORIZED', message: 'Invalid webhook secret.' }),
+    });
+
+    const mailer = createGmailMailer(
+      { ...MOCK_ENV.smtp, configured: false },
+      {
+        configured: true,
+        url: 'https://script.google.com/macros/s/test-deploy/exec',
+        secret: 'wrong-secret-1234',
+        receiver: 'owner@gmail.com',
+      },
+      fetchMock as unknown as typeof fetch
+    );
+
+    const app = createApp({ env: MOCK_ENV, mailer });
+    const res = await request(app).post('/api/contact').send(VALID_BODY);
+
+    expect(res.status).toBe(502);
+    expect(res.body.code).toBe('SMTP_AUTH_ERROR');
+    expect(JSON.stringify(res.body)).not.toContain('wrong-secret-1234');
   });
 });

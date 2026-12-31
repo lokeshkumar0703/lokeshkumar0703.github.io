@@ -8,13 +8,14 @@
 ## Endpoints
 
 ### 1. `GET /api/health`
-Returns server liveness and whether SMTP credentials are configured (never exposes credentials).
+Returns server liveness, whether email delivery is configured, and the active transport (`gmail-https-bridge`, `gmail-smtp`, or `unconfigured`) — never exposes credentials.
 
 **Response (`200 OK`):**
 ```json
 {
   "status": "ok",
-  "smtpConfigured": true
+  "smtpConfigured": true,
+  "transport": "gmail-https-bridge"
 }
 ```
 

@@ -25,6 +25,9 @@ export function loadServerEnv(source = process.env) {
   const smtpPass = (source.SMTP_PASS || '').replace(/\s+/g, '');
   const contactReceiver = (source.CONTACT_RECEIVER || smtpUser).trim();
 
+  const webhookUrl = (source.GMAIL_WEBHOOK_URL || '').trim();
+  const webhookSecret = (source.GMAIL_WEBHOOK_SECRET || '').trim();
+
   const corsOrigins = (source.CORS_ORIGIN || '')
     .split(',')
     .map((origin) => origin.trim())
@@ -36,6 +39,11 @@ export function loadServerEnv(source = process.env) {
   const smtpConfigured =
     !isPlaceholder(smtpUser) &&
     !isPlaceholder(smtpPass) &&
+    !isPlaceholder(contactReceiver);
+
+  const webhookConfigured =
+    webhookUrl.startsWith('https://') &&
+    webhookSecret.length >= 8 &&
     !isPlaceholder(contactReceiver);
 
   return {
@@ -50,6 +58,12 @@ export function loadServerEnv(source = process.env) {
       pass: smtpPass,
       receiver: contactReceiver,
       configured: smtpConfigured,
+    },
+    gmailWebhook: {
+      url: webhookUrl,
+      secret: webhookSecret,
+      receiver: contactReceiver,
+      configured: webhookConfigured,
     },
     rateLimit: {
       windowMs: parseNumber(source.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),

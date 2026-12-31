@@ -23,3 +23,7 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      - key: GMAIL_WEBHOOK_URL
+        sync: false
+      - key: GMAIL_WEBHOOK_SECRET
+        sync: false

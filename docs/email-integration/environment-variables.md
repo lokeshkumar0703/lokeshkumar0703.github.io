@@ -13,9 +13,11 @@ All runtime secrets are stored exclusively in `.env` (git-ignored) and loaded se
 | `SMTP_HOST` | Yes | `smtp.gmail.com` | SMTP server hostname. |
 | `SMTP_PORT` | Yes | `587` | SMTP port (`587` for STARTTLS, `465` for implicit TLS). |
 | `SMTP_SECURE` | Yes | `false` | Set `false` for STARTTLS on port `587` (`requireTLS: true` is enforced automatically). |
-| `SMTP_USER` | Yes | *(none)* | Your Gmail address used for SMTP authentication and as the fixed `From` sender. |
-| `SMTP_PASS` | Yes | *(none)* | 16-character Google App Password (never your regular Google password). |
+| `SMTP_USER` | Yes (SMTP mode) | *(none)* | Your Gmail address used for SMTP authentication and as the fixed `From` sender. |
+| `SMTP_PASS` | Yes (SMTP mode) | *(none)* | 16-character Google App Password (never your regular Google password). |
 | `CONTACT_RECEIVER` | Yes | Falls back to `SMTP_USER` | Destination Gmail address that receives submitted portfolio messages. |
+| `GMAIL_WEBHOOK_URL` | Optional (Render Free) | *(none)* | HTTPS Google Apps Script Web App `/exec` URL (`server/google-apps-script/Code.gs`) used instead of TCP port `587` on cloud hosts that block outbound SMTP. |
+| `GMAIL_WEBHOOK_SECRET` | Optional (Render Free) | *(none)* | Shared secret matching `WEBHOOK_SECRET` in Apps Script Properties to authenticate webhook delivery requests. |
 | `RATE_LIMIT_WINDOW_MS` | No | `900000` (15 min) | Sliding window duration in milliseconds for `POST /api/contact` rate limiting. |
 | `RATE_LIMIT_MAX` | No | `5` | Maximum submissions allowed per IP per rate-limit window. |
 
