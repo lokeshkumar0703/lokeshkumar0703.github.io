@@ -1,0 +1,103 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Times-Italic >>
+endobj
+7 0 obj
+<< /Length 4989 >>
+stream
+BT /F2 20 Tf 218 750 Td (Lokesh Kumar S) Tj ET
+BT /F1 9.5 Tf 162 732 Td (+91 93605 16987  |  lokeshkumar93605@gmail.com) Tj ET
+BT /F1 9.5 Tf 134 718 Td (linkedin.com/in/lokesh-kumar-s0803  |  github.com/lokeshkumar0703) Tj ET
+BT /F2 11 Tf 48 696 Td (Professional Summary) Tj ET
+0.6 w 48 693 m 564 693 l S
+BT /F1 9.5 Tf 48 680 Td (Software Developer with hands-on experience delivering full-stack web and cross-platform mobile applications) Tj ET
+BT /F1 9.5 Tf 48 667.5 Td (using React, React Native, Node.js, Express, and MongoDB. Proficient in REST API integration, Redux state) Tj ET
+BT /F1 9.5 Tf 48 655.0 Td (management, and responsive UI engineering. Published researcher in applied deep learning and computer vision.) Tj ET
+BT /F1 9.5 Tf 48 642.5 Td (Seeking to contribute to a product-focused engineering team.) Tj ET
+BT /F2 11 Tf 48 624.0 Td (Technical Skills) Tj ET
+0.6 w 48 621.0 m 564 621.0 l S
+BT /F2 9.5 Tf 48 608.0 Td (Languages:) Tj ET
+BT /F1 9.5 Tf 162 608.0 Td (JavaScript, TypeScript, Java, Python, C, SQL) Tj ET
+BT /F2 9.5 Tf 48 595.0 Td (Frontend & Mobile:) Tj ET
+BT /F1 9.5 Tf 162 595.0 Td (React, React Native, Redux, HTML5, CSS3, Tailwind CSS) Tj ET
+BT /F2 9.5 Tf 48 582.0 Td (Backend & Databases:) Tj ET
+BT /F1 9.5 Tf 162 582.0 Td (Node.js, Express.js, MongoDB, PostgreSQL, RESTful APIs) Tj ET
+BT /F2 9.5 Tf 48 569.0 Td (Tools & DevOps:) Tj ET
+BT /F1 9.5 Tf 162 569.0 Td (Git, GitHub, Postman, VS Code, Figma, Excel) Tj ET
+BT /F2 11 Tf 48 550.0 Td (Professional Experience) Tj ET
+0.6 w 48 547.0 m 564 547.0 l S
+BT /F2 10 Tf 48 534.0 Td (Software Developer Intern) Tj ET
+BT /F2 9.5 Tf 468 534.0 Td (Dec 2025 - Apr 2026) Tj ET
+BT /F3 9.5 Tf 48 521.5 Td (BSEtec) Tj ET
+BT /F3 9.5 Tf 476 521.5 Td (Madurai, Tamil Nadu) Tj ET
+BT /F1 9.5 Tf 56 507.5 Td (- Developed a cross-platform hybrid mobile application in React Native, using Redux for centralized global) Tj ET
+BT /F1 9.5 Tf 56 495.0 Td (  state management.) Tj ET
+BT /F1 9.5 Tf 56 482.5 Td (- Integrated third-party REST APIs and implemented multi-screen navigation flows to extend application) Tj ET
+BT /F1 9.5 Tf 56 470.0 Td (  functionality.) Tj ET
+BT /F1 9.5 Tf 56 457.5 Td (- Engineered responsive UI screens that render consistently across a range of device sizes.) Tj ET
+BT /F1 9.5 Tf 56 445.0 Td (- Improved application performance by refactoring code and streamlining state handling.) Tj ET
+BT /F2 11 Tf 48 426.5 Td (Projects) Tj ET
+0.6 w 48 423.5 m 564 423.5 l S
+BT /F2 10 Tf 48 410.5 Td (TheBeeBasket - Online Honey Store) Tj ET
+BT /F3 9 Tf 48 398.5 Td (Tech Stack: React, TypeScript, Tailwind CSS, Express, MongoDB, PostgreSQL) Tj ET
+BT /F1 9.5 Tf 56 385.5 Td (- Building a full-stack honey store with product browsing, pack-size selection, and delivery ordering.) Tj ET
+BT /F1 9.5 Tf 56 373.0 Td (- Developing a responsive TypeScript UI on an Express REST API and structured database models.) Tj ET
+BT /F1 9.5 Tf 56 360.5 Td (- Structuring the backend into modular REST endpoints for products and orders.) Tj ET
+BT /F2 10 Tf 48 344.0 Td (Lensman - Online Photographer Booking System) Tj ET
+BT /F3 9 Tf 48 332.0 Td (Tech Stack: React, Node.js, Express, MongoDB) Tj ET
+BT /F1 9.5 Tf 56 319.0 Td (- Led development of a full-stack booking platform with separate client and photographer modules.) Tj ET
+BT /F1 9.5 Tf 56 306.5 Td (- Implemented authentication, role-based access control, and REST APIs for profiles, portfolios, and bookings.) Tj ET
+BT /F1 9.5 Tf 56 294.0 Td (- Built responsive React interfaces for browsing photographers, viewing portfolios, and managing bookings.) Tj ET
+BT /F2 10 Tf 48 277.5 Td (Nike Spinning Logo Animation) Tj ET
+BT /F3 9 Tf 48 265.5 Td (Tech Stack: Figma, Animation, UI Design) Tj ET
+BT /F1 9.5 Tf 56 252.5 Td (- Designed a Nike-inspired spinning logo animation in Figma, focusing on motion and timing.) Tj ET
+BT /F2 11 Tf 48 233.5 Td (Education) Tj ET
+0.6 w 48 230.5 m 564 230.5 l S
+BT /F2 10 Tf 48 217.5 Td (Master of Computer Applications \(MCA\)) Tj ET
+BT /F2 9.5 Tf 468 217.5 Td (Sep 2024 - May 2026) Tj ET
+BT /F3 9.5 Tf 48 205.0 Td (Thiagarajar College of Engineering, Madurai) Tj ET
+BT /F3 9.5 Tf 496 205.0 Td (GPA: 7.93 / 10) Tj ET
+BT /F2 10 Tf 48 190.0 Td (Bachelor of Science in Computer Science) Tj ET
+BT /F2 9.5 Tf 468 190.0 Td (Sep 2021 - May 2024) Tj ET
+BT /F3 9.5 Tf 48 177.5 Td (Thiagarajar College of Arts and Science, Madurai) Tj ET
+BT /F3 9.5 Tf 496 177.5 Td (GPA: 8.36 / 10) Tj ET
+BT /F2 11 Tf 48 157.5 Td (Achievements) Tj ET
+0.6 w 48 154.5 m 564 154.5 l S
+BT /F1 9.5 Tf 56 142.5 Td (- First Prize - Logo and Web Designing, Sizzlers 2k25, MCA Event at Fatima College.) Tj ET
+BT /F1 9.5 Tf 56 130.0 Td (- MCA All India Meet 2025, participated in technical and non-technical events at NIT Trichy.) Tj ET
+BT /F2 11 Tf 48 111.0 Td (Certifications) Tj ET
+0.6 w 48 108.0 m 564 108.0 l S
+BT /F1 9.5 Tf 56 96.0 Td (- Front End Web Developer - Infosys Springboard) Tj ET
+BT /F1 9.5 Tf 56 83.5 Td (- Data Analytics with Python - NPTEL, IIT Roorkee) Tj ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000261 00000 n 
+0000000333 00000 n 
+0000000404 00000 n 
+0000000477 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+5518
+%%EOF
