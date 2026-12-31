@@ -106,10 +106,23 @@ export function createApp(options = {}) {
       }
 
       const classified = classifySmtpError(err);
+      let safeDetail =
+        classified.code !== 'SMTP_AUTH_ERROR' && err && err.message
+          ? String(err.message)
+              .replace(/[\r\n]+/g, ' ')
+              .slice(0, 240)
+          : undefined;
+      if (safeDetail) {
+        if (env.smtp.pass) safeDetail = safeDetail.split(env.smtp.pass).join('[REDACTED]');
+        if (env.gmailWebhook.secret) {
+          safeDetail = safeDetail.split(env.gmailWebhook.secret).join('[REDACTED]');
+        }
+      }
       console.error('[contact-api] Delivery error:', {
         code: classified.code,
         rawCode: err && err.code ? String(err.code) : undefined,
         responseCode: err && typeof err.responseCode === 'number' ? err.responseCode : undefined,
+        detail: safeDetail,
       });
       return res.status(classified.status).json({
         ok: false,
